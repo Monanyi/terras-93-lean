@@ -10,6 +10,7 @@ are licensed under the [Apache License, Version 2.0](LICENSE):
 - `paper/verify-terras-94.py`
 - `paper/verify-terras-95.py`
 - `paper/verify-terras-96.py`
+- `paper/verify-terras-97.py`
 
 The Apache license does not apply to the manuscript (including the PDF, LaTeX
 source, or Markdown draft), figures, or other prose and documentation in this
