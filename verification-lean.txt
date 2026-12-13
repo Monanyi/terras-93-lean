@@ -1,0 +1,19 @@
+Terras93.terras93 (seedRange : Terras93.PublishedSeedRange) (record : Terras93.PublishedRecordBound)
+  (rhin : Terras93.PublishedRhin) : Terras93.Target93
+'Terras93.terras93' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Terras93.weightedTableEval._native.native_decide.ax_1_1]
+'Terras93.affineFormula' depends on axioms: [propext, Quot.sound]
+'Terras93.BlocksCore.failureBlocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Terras93.BlocksCore.restart' depends on axioms: [propext, Quot.sound]
+'Terras93.recordWitnessKernel' depends on axioms: [propext, Quot.sound]
+'AuditLocal.pairCheckVerified' does not depend on any axioms
+'Terras93.genuineWitness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Terras93.weightedRunsBound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Terras93.weightedTableEval._native.native_decide.ax_1_1]
+'Terras93.guardsEvaluation' depends on axioms: [propext, Quot.sound]
+'Terras93.logThreeFence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Terras93.crossingCutoff93' depends on axioms: [propext, Classical.choice, Quot.sound]
