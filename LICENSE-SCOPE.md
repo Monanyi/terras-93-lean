@@ -1,12 +1,13 @@
 # License scope
 
-The original Lean source and arithmetic reproduction script in these paths
+The original Lean source and arithmetic reproduction scripts in these paths
 are licensed under the [Apache License, Version 2.0](LICENSE):
 
 - `Terras93.lean`
 - `Terras93/**/*.lean` (all Lean source files in the `Terras93/` directory)
 - `Audit.lean`
 - `paper/verify-terras-93.js`
+- `paper/verify-terras-94.py`
 
 The Apache license does not apply to the manuscript (including the PDF, LaTeX
 source, or Markdown draft), figures, or other prose and documentation in this
