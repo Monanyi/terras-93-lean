@@ -26,3 +26,10 @@ jobs:
           lake build
           lake env lean Audit.lean
           node paper/verify-terras-93.js
+      - name: Check the 94-run theorem in Lean and replay arithmetic
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -j1 -s65536 -DElab.async=false Terras93/Case94.lean | tee "$RUNNER_TEMP/terras94-axioms.log"
+          grep -Fx "'Terras93.Case94.terras94' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/terras94-axioms.log"
+          python3 paper/verify-terras-94.py
