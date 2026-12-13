@@ -22,7 +22,7 @@ jobs:
       - name: Build and audit proof dependencies
         run: |
           lean --version
-          lake exe cache get Mathlib/Analysis/SpecialFunctions/Log/Deriv.lean Mathlib/Analysis/SpecialFunctions/Pow/Real.lean Mathlib/Tactic.lean
+          lake exe cache get Mathlib.Analysis.SpecialFunctions.Log.Deriv Mathlib.Analysis.SpecialFunctions.Pow.Real Mathlib.Tactic
           lake build
           lake env lean Audit.lean
           node paper/verify-terras-93.js
