@@ -33,10 +33,10 @@ jobs:
           lake env lean -j1 -s65536 -DElab.async=false Terras93/Case94.lean | tee "$RUNNER_TEMP/terras94-axioms.log"
           grep -Fx "'Terras93.Case94.terras94' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/terras94-axioms.log"
           python3 paper/verify-terras-94.py
-      - name: Check the 96-run theorem in Lean and replay arithmetic
+      - name: Check the 97-run theorem in Lean and replay arithmetic
         shell: bash
         run: |
           set -euo pipefail
-          lake env lean -j1 -s65536 -DElab.async=false Terras93/Case96.lean | tee "$RUNNER_TEMP/terras96-axioms.log"
-          grep -Fx "'Terras93.Case96.terras96' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/terras96-axioms.log"
-          python3 paper/verify-terras-96.py
+          lake env lean -j1 -s65536 -DElab.async=false Terras93/Case97.lean | tee "$RUNNER_TEMP/terras97-axioms.log"
+          grep -Fx "'Terras93.Case97.terras97' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/terras97-axioms.log"
+          python3 paper/verify-terras-97.py
