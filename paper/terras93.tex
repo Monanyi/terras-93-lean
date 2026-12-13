@@ -1,0 +1,725 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,booktabs,microtype}
+\usepackage[a4paper,margin=29mm,headheight=14pt]{geometry}
+\usepackage[hidelinks,pdfauthor={},pdftitle={A 93-run bound at the first coefficient crossing for the shortcut Collatz map}]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\vtd}{\nu_2}
+\newcommand{\ceil}[1]{\left\lceil#1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor#1\right\rfloor}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\hyp}[1]{\textnormal{(\textsf{#1})}}
+\title[The first coefficient crossing with at most 93 odd runs]{A 93-run bound at the first coefficient crossing\\ for the shortcut Collatz map}
+% Add an author only with that person's informed approval and after human review.
+\date{Research draft, 13 December 2026}
+\subjclass[2020]{Primary 11B83; Secondary 11J70, 11Y16}
+\keywords{Collatz map, coefficient stopping time, odd runs, rational approximation, Lean 4}
+\begin{document}
+\begin{abstract}
+For the shortcut Collatz map, let $d_k$ count the odd inputs among the first
+$k$ steps. Suppose that $k$ is the first index with $3^{d_k}<2^k$.
+We show, subject to two published computational bounds and an explicit
+linear-form estimate of Rhin, that the orbit of every integer $n\ge2$ is
+then strictly below $n$ if the input word has at most 93 maximal odd runs.
+The argument refines the 81-run result of De Jes\'us. A congruence sieve
+bounds the combined length of the first two runs at small initial height.
+A second sieve retains only 13 local prefixes with large weighted growth
+over three runs, each followed by a fourth run of length at most two.
+This makes a sequence of four rational-approximation estimates effective.
+We give exact reproduction procedures and describe the Lean~4 formalization,
+including the three external premises and one compiled finite check used
+by the main theorem.
+\end{abstract}
+\maketitle
+
+\section{The question and the bound}\label{intro}
+Consider the map on positive integers
+\[
+ T(x)=
+ \begin{cases}
+ x/2,&x\ \text{even},\\
+ (3x+1)/2,&x\ \text{odd}.
+ \end{cases}
+\]
+Write $x_i=T^i(n)$, $d_i=\#\{0\le j<i:x_j\text{ odd}\}$, and
+$\rho_i=3^{d_i}/2^i$. We count the parity of the \emph{input} of each
+step, not that of the output. The first descent time and first coefficient
+crossing are, respectively,
+\[
+ \sigma(n)=\inf\{i\ge1:x_i<n\},\qquad
+ \tau(n)=\inf\{i\ge1:\rho_i<1\},
+\]
+with the empty infimum equal to $\infty$. The coefficient stopping time
+question of Terras~\cite{Terras,RT} asks whether the two times agree
+for every $n\ge2$. An \emph{odd run} is a maximal nonempty consecutive
+string of ones in the input word, with $1$ denoting odd and $0$ even.
+Let $s(n,k)$ be their number in the word of length $k$.
+
+Every iterate has the form $x_i=\rho_i n+c_i$ with $c_i\ge0$:
+start with $c_0=0$ and apply the affine rule of each step. Hence
+$\sigma(n)\ge\tau(n)$. Can the additive term prevent strict descent
+at the first crossing? The qualifier \emph{first} matters. The orbit
+$7,11,17,26,13,20,10,5,8$ has $\rho_7=81/128$ and
+$\rho_8=243/256$. It first crosses at step seven and descends there,
+but is above its starting point at step eight.
+
+\subsection{External inputs}
+All logarithms without a subscript are natural. Put
+\[
+ B=28\cdot10^{18},\qquad X=2358909599867980429759,
+\]
+\[
+Y=494114680693632162318569565806744468898092.
+\]
+We use precisely the following mathematical hypotheses.
+\begin{description}
+\item[\hyp{S}] If $2\le n\le B$ and $k=\tau(n)<\infty$, then $T^k(n)<n$.
+This is the implication needed from Rozier and Terracol
+\cite[Corollary~5.4]{RT}.
+\item[\hyp{P}] If $2\le n\le X$ and $t\ge0$ is an integer, then
+$T^t(n)\le Y$. This is the uniform peak bound used from
+Ba\v rina's path record~\cite[\S6]{Barina}; we specify the
+orbit convention below.
+\item[\hyp{R}] For integers $k\ge2$ and $0\le d\le k$,
+\[
+ |k\log 2-d\log 3|\ \ge\ k^{-133/10}.
+\]
+This is the specialization $(u_0,u_1,u_2)=(0,k,-d)$ of Rhin's bound
+as stated in \cite[Proposition~6.3]{RT}.
+\end{description}
+
+For \hyp{P}, the record assertion is that the maximum reached from $X$
+exceeds the maxima reached from all smaller positive starts.
+Direct iteration with $T$ from $X$ reaches 1 after 1,027 steps and has
+maximum $Y$; the subsequent cycle $1,2,1$ cannot enlarge it.
+If peaks are measured instead with an unshortened odd step $3x+1$,
+the peak from $X$ is $2Y$. Indeed a new maximum larger than the start
+in the shortcut orbit must come from an odd step, and the omitted
+intermediate value is twice its output. A shortcut peak exceeding $Y$
+from a smaller start would similarly give an unshortened peak exceeding
+$2Y$. Thus either convention gives the needed upper bound. Checking the
+single orbit is much less than checking the uniform assertion in \hyp{P}.
+
+\begin{theorem}\label{main}
+Assume \hyp{S}, \hyp{P}, and \hyp{R}. If $n\ge2$, $k=\tau(n)<\infty$
+and $s(n,k)\le93$, then $T^k(n)<n$ and $\sigma(n)=k$.
+\end{theorem}
+
+\begin{corollary}
+Under the same premises, if $\tau(n)<\sigma(n)$ for $n\ge2$, the
+first-crossing word has at least 94 odd runs.
+\end{corollary}
+\begin{proof}
+The strict inequality forces $\tau(n)<\infty$, so the theorem applies
+if there are fewer than 94 runs.
+\end{proof}
+
+\subsection{Comparison and strategy}
+De Jes\'us~\cite[Theorem~8]{DJ} proves descent for every eligible
+realization of a first-crossing word with at most 81 odd runs. Taking
+the word of a given orbit, or conversely an integer realizing a given
+word, gives the same condition on the number of runs as here.
+Our comparison concerns this uniform run bound, not special families
+of words or lower bounds on individual crossing times.
+We use the run-height and restart argument of~\cite{DJ}, with an
+additional peak input \hyp{P}.
+
+A hypothetical failure has a small positive linear form
+$\Lambda=k\log 2-d_k\log 3$. A lower bound on $\Lambda$ forces many
+odd runs to start at small values. Cutting the word at these starts
+decreases the available odd-input count, which enables a stronger
+lower bound on $\Lambda$. The first such improvement is the difficult
+one: when the initial state is small, there need not yet be enough
+small starts to cut at. We handle this case by controlling the
+\emph{growth} of the first three runs, including their intervening even
+steps, rather than bounding the three lengths separately.
+
+\section{Bounds for a hypothetical failure}\label{pre}
+Throughout the proof suppose that $k=\tau(n)<\infty$, $x_k\ge n\ge2$
+and $s=s(n,k)\le93$. We put $d=d_k$ and $\alpha=\log_2 3$.
+By the prefix inequality in Section~\ref{intro}, $x_i\ge n$ for
+$0\le i\le k$. The first input is odd, since an even seed descends
+at its first step. The last input must be even, since an odd step
+multiplies the coefficient by $3/2$. Consequently $d\ge1$ and
+$2^{k-1}\le3^d<2^k$, so
+\begin{equation}\label{kbound}
+ 2\le k=\ceil{\alpha d}\le 2d .
+\end{equation}
+The word therefore has the unique decomposition
+\[
+ 1^{\ell_1}0^{b_1}\cdots 1^{\ell_s}0^{b_s},\qquad
+ \ell_i,b_i\ge1,\quad \sum_{i=1}^s\ell_i=d.
+\]
+Write $a_i$ for the start of odd run $i$ and $a_{s+1}=x_k$.
+The last zero block may be truncated by the crossing; no odd block is.
+
+\begin{lemma}\label{budget}
+With $\Lambda=k\log 2-d\log 3$ one has
+\[
+ 0<\Lambda<\sum_{i=1}^s\frac1{a_i}\le\frac{s}{n}.
+\]
+Moreover $\ell_i=\vtd(a_i+1)$, where $\vtd$ is the exponent of 2.
+\end{lemma}
+\begin{proof}
+An odd input $x$ gives $T(x)+1=3(x+1)/2$, so each odd step
+decreases $\vtd(x+1)$ by one. At the end of a full odd run the
+value is even, proving the valuation identity. The value after a run
+of length $\ell$ starting at $a$ is
+\[
+ (3/2)^\ell(a+1)-1=(3/2)^\ell a
+     \left(1+\frac{1-(2/3)^\ell}{a}\right).
+\]
+Multiplying the successive ratios and including the zero blocks gives
+\[
+ \Lambda+\log(x_k/n)
+   =\sum_{i=1}^s\log\left(1+\frac{1-(2/3)^{\ell_i}}{a_i}\right)
+   <\sum_{i=1}^s\frac1{a_i}.
+\]
+Use $x_k\ge n$ and $a_i\ge n$ to conclude.
+\end{proof}
+
+\begin{lemma}\label{seed}
+Under \hyp{S} and \hyp{P}, every such failure satisfies $n>X$.
+\end{lemma}
+\begin{proof}
+By \hyp{S}, $n>B$. Take
+\[
+ (p_0,q_0)=(9881527843552324,6234549927241963),\qquad
+ \delta_0=q_0\log3-p_0\log2.
+\]
+The exact log enclosures of Appendix~\ref{arithmetic} give
+\begin{equation}\label{firstlower}
+ \delta_0>0,\qquad
+ \log2-93q_0/B>(127\cdot10^{15})\delta_0.
+\end{equation}
+Since $k/d>\alpha>p_0/q_0$, the integer $q_0k-p_0d$ is positive.
+Therefore
+\[
+ \log 2\le q_0\Lambda+d\delta_0 < 93q_0/B+d\delta_0,
+\]
+so $d>127\cdot10^{15}$. If $n\le X$, \hyp{P} would give
+$a_i+1\le Y+1<2^{139}$ for each run. By Lemma~\ref{budget}
+we would then have $d\le139s\le139\cdot93$, a contradiction.
+\end{proof}
+
+\section{Run heights and restart cuts}\label{height}
+Define
+\[
+ \HH(x)=\log_2(x+1),\qquad A=\frac{317}{200},\quad
+ \beta=A-1=\frac{117}{200},\qquad
+ G_t=\sum_{j=0}^{t-1}A^j,\quad G_0=0.
+\]
+In particular $\alpha<A$ (Appendix~\ref{arithmetic}). In the rest
+of the proof finite decimals denote exact rationals.
+
+\begin{lemma}\label{seg}
+A segment consisting of $t$ consecutive odd runs and their following
+zero blocks, starting at height $L$, contains at most $L G_t$ odd
+inputs. For a hypothetical failure as above it also contains at most
+\begin{equation}\label{weighted}
+ (L-1.7)G_t+1.7t
+\end{equation}
+odd inputs.
+\end{lemma}
+\begin{proof}
+Let $L_i=\HH(a_i)$. Since $\ell_i\le L_i$, odd steps raise height by
+$\alpha-1<\beta$ each, and even steps decrease it,
+$L_{i+1}\le L_i+\beta\ell_i\le A L_i$. Iteration and summation
+give the first estimate.
+
+The exact equation for one block is
+\[
+ 2^{b_i}(a_{i+1}+1)=(3/2)^{\ell_i}(a_i+1)+2^{b_i}-1.
+\]
+When taking the logarithm, the correction to the height obtained by
+dropping $2^{b_i}-1$ is
+\[
+ \log_2\frac{a_{i+1}+1}{a_{i+1}+2^{-b_i}}
+ <\log_2(1+1/a_{i+1})<.001 ,
+\]
+using $a_{i+1}>X>2000$ and $\log 2>1/2$. Hence
+\begin{equation}\label{step}
+ L_{i+1}\le L_i+\beta\ell_i-b_i+.001\le A L_i-.999 .
+\end{equation}
+Since $1.7\beta=.9945<.999$, we get
+$L_{i+1}-1.7\le A(L_i-1.7)$. Summing the resulting bounds
+on $\ell_i$ proves~\eqref{weighted}.
+\end{proof}
+
+Call a start $a_i$ \emph{low at $H$} when $\HH(a_i)<H$,
+equivalently $a_i+1<2^H$. Starts are counted by position, with
+multiplicity.
+\begin{lemma}\label{restart}
+If at least $r+1$ starts are low at $H$, then
+\[
+ d\le H(G_{s-r}+r)\le H(G_{93-r}+r).
+\]
+If instead at most $r$ starts are low at $H>0$, and every $a_i\ge F>0$,
+then
+\begin{equation}\label{count}
+ X\Lambda<rX/F+93X/(2^H-1).
+\end{equation}
+\end{lemma}
+\begin{proof}
+The first start $a_1=n$ is minimal, so it is low whenever any start
+is low. Select it and $r$ more low starts and cut just before each
+selected start. The segments have positive run counts $t_j$ summing
+to $s$. Their odd-input counts total at most $H\sum_j G_{t_j}$.
+Moving one run from a part of size $u\ge2$ to one of size $v\ge u$
+increases this sum of geometric sums by $A^v-A^{u-1}>0$.
+It is thus maximized by the parts $s-r,1,\dots,1$. This gives the
+first assertion. For the second, use Lemma~\ref{budget} and bound
+the low terms by $1/F$ and the other terms by $1/(2^H-1)$.
+\end{proof}
+
+\begin{proposition}\label{d0}
+Under all three premises, $d<7\cdot10^{21}$.
+\end{proposition}
+\begin{proof}
+By \hyp{R},~\eqref{kbound} and Lemma~\ref{budget},
+$n<93 k^{13.3}$, so $n+1<2^7 k^{13.3}$. For the integer $j$
+with $2^j\le d<2^{j+1}$ we have $k<2^{j+2}$, and hence
+\[
+ 2^j\le d\le G_{93}\HH(n)<G_{93}[7+13.3(j+2)].
+\]
+The expression on the right is less than $2^{73}$ at $j=73$,
+and increases by a factor less than two at each subsequent step.
+Thus $j\le72$. Substitution gives $d<991.2G_{93}<7\cdot10^{21}$.
+These rational comparisons are detailed in Appendix~\ref{arithmetic}.
+\end{proof}
+
+\section{Local congruences at height 76}\label{local}
+The estimates in this section concern an arbitrary positive odd
+integer $x$ with $x+1<2^{76}$, without any first-crossing assumption.
+Use the infinite orbit and denote its initial block lengths by
+\[
+ 1^a0^b1^c0^f1^e0^g1^h\cdots .
+\]
+All lengths are positive. The blocks are finite by the valuation
+identity for odd steps and ordinary halving for even steps.
+A finite first-crossing word with four odd runs has the same first
+four odd lengths as the corresponding infinite orbit.
+
+\begin{lemma}[Local bounds]\label{sieve}
+One has $a+c\le84$. Moreover, if
+\begin{equation}\label{exception}
+ \beta(a+c+e)-b-f\ge46,
+\end{equation}
+then $a+c+e\le85$ and $h\le2$.
+\end{lemma}
+
+\begin{proof}
+Write $x+1=2^a u$ with $u$ odd, and let $y,z$ denote the second and
+third odd-run starts. Write $y+1=2^c v$ and $z+1=2^e w$ with
+$v,w$ odd. Define
+\[
+ M=2^{76-a}-1,\quad J=2^b,\quad D=J2^c,\quad F=2^f,\quad
+ Z=3^a M+J-1 .
+\]
+We have $1\le a\le75$, $1\le u\le M$. The two block equations are
+\begin{equation}\label{blocks}
+ Dv=3^a u+J-1,\qquad F2^e w=3^c v+F-1.
+\end{equation}
+For odd $r$ and a power of two $m$, write
+$[t/r]_m$ for the unique integer in $[0,m)$ congruent to $tr^{-1}$
+modulo $m$.
+
+\smallskip\noindent\emph{Two runs.}
+For each $a$ it suffices to enumerate $b\ge1$ with $Z\ge2J$,
+because $Dv\ge2J$. This condition is $2^b\le3^aM-1$.
+If $a+c\ge85$, then $m_2=J2^{85-a}$ divides $3^a u+J-1$, so
+$Z\ge m_2$ and $u=[(1-J)/3^a]_{m_2}$, since $m_2>M$.
+The 3,827 comparisons in Algorithm~1 all give a residue
+greater than $M$. Hence $a+c\le84$.
+
+\smallskip\noindent\emph{Weighted triples.}
+For each choice of $a,b$ with $Z\ge 2J$ and $1\le c\le84-a$, put
+$V=\floor{Z/D}$. Necessarily $1\le v\le V$.
+For fixed $a,b,c,f$, condition~\eqref{exception} is equivalent to
+$e\ge R$, where
+\[
+ R=\max\left\{1,\ceil{\frac{46000+1000(b+f)}{585}}-a-c\right\},
+ \qquad E=2^R .
+\]
+The second equality in~\eqref{blocks} requires
+$3^cV-1\ge F(E-1)$. Eliminating $v$ gives
+\[
+ D F 2^e w=3^{a+c}u+3^c(J-1)+D(F-1).
+\]
+Thus with $m_3=DFE$ the only candidate is
+\begin{equation}\label{can}
+ u=\left[\frac{-3^c(J-1)-D(F-1)}{3^{a+c}}\right]_{m_3}.
+\end{equation}
+Indeed $a+c+R\ge\ceil{48000/585}=83$ and $b+f\ge2$,
+so $m_3\ge2^{85-a}>M$. The numerator in \eqref{can} is odd, so
+the residue is nonzero and odd.
+
+We record the complete finite calculation here. Loop variables increase
+by one, and a failed while-condition ends only its own loop. All
+arithmetic is over integers, including the residue operation and
+the ceiling defining $R$. In particular the procedure requires no
+rounding of a parity threshold.
+
+\begin{figure}[ht]
+\hrule\medskip
+\noindent\textbf{Algorithm 1.} Enumeration of the local prefixes.
+
+\smallskip
+\begin{small}
+\begin{tabbing}
+\quad\=\quad\=\quad\=\quad\=\quad\=\kill
+\textbf{for} $a=1,\ldots,75$ \textbf{do} set $M=2^{76-a}-1$\\
+\> \textbf{for} $b=1,2,\dots$ \textbf{while} $J=2^b\le 3^aM-1$ \textbf{do}\\
+\>\> $Z\gets3^aM+J-1$;\quad $m_2\gets J2^{85-a}$\\
+\>\> \textbf{if} $Z\ge m_2$ \textbf{then assert} $[(1-J)/3^a]_{m_2}>M$\\
+\>\> \textbf{for} $c=1,\dots,84-a$ \textbf{do}\\
+\>\>\> $D\gets J2^c$;\quad $V\gets\floor{Z/D}$;\quad \textbf{if} $V=0$ \textbf{then break}\\
+\>\>\> \textbf{for} $f=1,2,\dots$ \textbf{while} $3^cV-1\ge 2^f(2^R-1)$ \textbf{do}\\
+\>\>\>\> $F\gets2^f$;\quad compute $u$ by \eqref{can} with $m_3=D F 2^R$\\
+\>\>\>\> \textbf{if} $u>M$ \textbf{then continue}\\
+\>\>\>\> $v\gets(3^a u+J-1)/D$;\quad \textbf{if} $v$ is even \textbf{then continue}\\
+\>\>\>\> $W\gets 3^c v+F-1$;\quad $e\gets\vtd(W)-f$;\quad $w\gets W/2^{f+e}$\\
+\>\>\>\> $U\gets 3^e w-1$;\quad $g\gets\vtd(U)$;\quad $h\gets\vtd(1+U/2^g)$\\
+\>\>\>\> \textbf{assert} $\vtd(3^a u-1)=b,\ \vtd(3^c v-1)=f,\ e\ge R$\\
+\>\>\>\> \textbf{assert} $a+c+e\le85$ and $h\le2$;\quad output $(a,b,c,f,e,g,h,u)$
+\end{tabbing}
+\end{small}
+\hrule
+\end{figure}
+
+The loop in $b$ has the displayed fixed upper bound on $2^b$;
+$V$ is nonincreasing in $c$. For fixed $a,b,c$, $R$ is
+nondecreasing in $f$, and $2^f(2^R-1)$ grows without bound.
+All loops therefore terminate without losing an admissible index.
+The division giving $v$ is exact: reduction of~\eqref{can} modulo $D$
+and cancellation of $3^c$ yields the first divisibility
+in~\eqref{blocks}. Then $F2^R$ divides $W$. Discarding even $v$ removes
+only cases where the second odd length was not exactly $c$.
+For any actual prefix the valuations recover $e,g,h$ exactly.
+Conversely the valuation tests and~\eqref{blocks} reconstruct the
+displayed lengths from $x=2^a u-1$. Thus every possible exception is
+tested.
+
+The triple loop makes 1,728,052 residue comparisons, leaving the
+13 rows of Table~\ref{survivors}. Their maxima give the stated
+bounds. Appendix~\ref{impl} describes the computational verification.
+\end{proof}
+
+\begin{table}[ht]
+\caption{All local outputs of Algorithm~1. They describe local run lengths only,
+without imposing a first-crossing condition.}\label{survivors}
+\centering\small
+\begin{tabular}{rrrrrrr@{\qquad}r}
+\toprule
+$a$&$b$&$c$&$f$&$e$&$g$&$h$&$u$\\
+\midrule
+1&1&56&1&28&2&1&2402640377204643812693\\
+1&2&55&1&28&2&1&7207921131613931438079\\
+2&2&55&1&28&2&1&2402640377204643812693\\
+17&1&30&1&36&2&1&572735440034819349\\
+18&1&30&1&36&2&1&190911813344939783\\
+29&1&37&1&17&1&2&117328844150629\\
+45&1&26&1&12&1&1&404290341\\
+46&1&26&1&12&1&1&134763447\\
+47&1&26&1&12&1&1&44921149\\
+47&2&25&1&12&1&1&134763447\\
+48&2&25&1&12&1&1&44921149\\
+55&1&28&2&1&2&1&150045\\
+56&1&28&2&1&2&1&50015\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}\label{small}
+For a hypothetical failure with $\HH(n)<76$, one has
+$d<2.052\cdot10^{20}$.
+\end{proposition}
+\begin{proof}
+Apply the local notation to the start $x=n$. With one run, $d<76$.
+With two runs, $d\le84$. If at least three runs occur, the third
+height is at most $L_1+\beta(a+c)<76+.585\cdot84<126$.
+Therefore $e\le125$ and $a+c+e\le209$, settling the case of
+exactly three runs.
+
+Suppose now there are at least four runs. If~\eqref{exception}
+does not hold, summing~\eqref{step} for the first three blocks gives
+\[
+ L_4\le L_1+\beta(a+c+e)-b-f-g+.003 < 121.003 ,
+\]
+since $g\ge1$. For the remaining at most 90 runs, including the
+fourth, apply~\eqref{weighted} to obtain
+\[
+ d < 210+119.303G_{90}+153 < 2.052\cdot10^{20}.
+\]
+If~\eqref{exception} holds, Lemma~\ref{sieve} gives
+$a+c+e+h\le87$. Any fifth start has height less than
+$76+.585\cdot87<127$. At most 89 runs remain, so
+$d\le87+127G_{89}<2.052\cdot10^{20}$. This also covers the case
+of exactly four runs.
+\end{proof}
+
+\section{Rational brackets and proof of the theorem}\label{proof}
+\begin{lemma}\label{farey}
+Suppose $p/q<\alpha<P/Q$ with positive integral entries and
+$Pq-pQ=1$. If $d<Q+q$ and $k/d>\alpha$, then
+\[
+ \Lambda\ge P\log2-Q\log3 .
+\]
+\end{lemma}
+\begin{proof}
+Set $u=qk-pd$ and $v=Qk-Pd$. Then $u\ge1$ and
+$(k,d)=u(P,Q)-v(p,q)$. If $v<0$, the second coordinate is at
+least $Q+q$, which is excluded. Thus
+\[
+ \Lambda=u(P\log2-Q\log3)+v(q\log3-p\log2)\ge P\log2-Q\log3.
+\]
+\end{proof}
+
+\begin{table}[ht]
+\caption{Rational brackets. Each upper fraction $P/Q$ is listed
+first. The two lines of a row are numerator and denominator,
+respectively. The implication is $d<C_i\Rightarrow X\Lambda>t_i$.}
+\label{fareytable}
+\centering
+\small
+\begin{tabular}{crrcc}
+\toprule
+$i$&$P,Q$&$p,q$&$C_i$&$t_i$\\
+\midrule
+1&325919355854421968365&12261796429850908150604&$7\cdot10^{21}$&$.209$\\
+ &205632218873398596256&7736332199829210068325&&\\
+\addlinespace
+2&123139092617126647266&202780263237295321099&$2.052\cdot10^{20}$&$8.02$\\
+ &77692117359936589403&127940101513462006853&&\\
+\addlinespace
+3&43497921996957973433&79641170620168673833&$5.21\cdot10^{19}$&$23.8$\\
+ &27444133206411171953&50247984153525417450&&\\
+\addlinespace
+4&630118245525664765&6724555128221608268&$8.25\cdot10^{17}$&$357$\\
+ &397560349370386783&4242721909926539673&&\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In each row of Table~\ref{fareytable} we check $Pq-pQ=1$,
+$C_i<Q+q$, $q\log3-p\log2>0$ and
+$X(P\log2-Q\log3)>t_i$. These checks use the integer
+inequalities of Appendix~\ref{arithmetic}. Lemma~\ref{farey} then
+gives the stated implication for each row.
+
+\begin{proof}[Proof of Theorem~\ref{main}]
+Assume a failure as in Section~\ref{pre}. By Lemmas~\ref{budget}
+and~\ref{seed}, $0<X\Lambda<93$. Proposition~\ref{d0} enables
+row~1, so $X\Lambda>.209$.
+
+\smallskip\noindent\emph{First reduction.}
+When $\HH(n)<76$, Proposition~\ref{small} yields $d<C_2$.
+Otherwise every $a_i\ge2^{76}-1$. If at most three starts were low at
+84,~\eqref{count} would imply
+\[
+ X\Lambda < \frac{3X}{2^{76}-1}+\frac{93X}{2^{84}-1}<.106.
+\]
+Thus there are at least four such starts, and Lemma~\ref{restart}
+gives $d\le84(G_{90}+3)<C_2$.
+
+\smallskip\noindent\emph{Second reduction.}
+Row~2 gives $X\Lambda>8.02$. Since $93X/(2^{76}-1)<2.91$,
+at most five starts low at 76 would give
+$X\Lambda<5+2.91=7.91$ by~\eqref{count} with $F=X$.
+Hence at least six are low there and
+$d\le76(G_{88}+5)<C_3$.
+
+\smallskip\noindent\emph{Third reduction and contradiction.}
+Row~3 gives $X\Lambda>23.8$. If at most fourteen starts were low
+at 76, the same estimate would give $X\Lambda<14+2.91$.
+There are therefore at least fifteen, which suffices to obtain
+$d\le76(G_{79}+14)<C_4$. Row~4 now gives $X\Lambda>357$,
+contrary to $X\Lambda<93$.
+\end{proof}
+
+\section{Scope of the argument}
+The proof eliminates an entire range of run counts without a cutoff
+on the initial integer or on the crossing time. The enumeration in
+Section~\ref{local} is local: it uses the first few blocks only when
+the initial height is small. It is not a direct enumeration of all
+positive integers up to $X$.
+
+The particular cap for the ordinary three-run case is important.
+Using just one more unrestricted residual run would replace $G_{90}$
+by $G_{91}$ in that estimate, which would no longer give $d<C_2$.
+The bound here gives no conclusion for general words with 94 or
+more odd runs. Nor does it prove existence of a finite coefficient
+crossing for every seed. Those open issues prevent a deduction of
+the full Collatz conjecture.
+
+\appendix
+\section{Exact arithmetic for the numerical bounds}\label{arithmetic}
+For $r=3,5$, take $S=10^{90}$ and $m=190$ and compute
+\[
+ L(r)=\sum_{j=0}^{m-1}\floor{\frac{2S}{(2j+1)r^{2j+1}}},
+ \qquad U(r)=L(r)+m+1 .
+\]
+Integration of the geometric series for $(1-t^2)^{-1}$ from $0$
+to $1/r$ gives
+\[
+ L(r)\le S\log\frac{r+1}{r-1}<U(r).
+\]
+Indeed the $m$ floors cost less than $m$ and the scaled tail is at
+most $2S r^2/[r^{2m+1}(r^2-1)]<1$. Set
+\[
+ L_2=L(3),\quad U_2=U(3),\qquad
+ L_3=L(3)+L(5),\quad U_3=U(3)+U(5).
+\]
+The second interval bounds $S\log3$ since the $r=5$ expression
+bounds $S\log(3/2)$. The integer checks for $\alpha<A$ and
+\eqref{firstlower} are
+\begin{align*}
+ 200U_3&<317L_2,\qquad q_0L_3>p_0U_2,\\
+ BL_2-93q_0 S&>127\cdot10^{15}B(q_0 U_3-p_0 L_2).
+\end{align*}
+For each row of Table~\ref{fareytable} one checks
+\[
+ Pq-pQ=1,\quad C_i<Q+q,\quad qL_3>pU_2,\quad
+ 1000 X(P L_2-Q U_3)>(1000t_i)S .
+\]
+These tests are sufficient even when the logarithms nearly cancel.
+
+For the geometric sums use $N_0=0$, $D_0=1$ and iterate
+\[
+ N_{j+1}=317N_j+200D_j,\qquad D_{j+1}=200D_j;
+ \qquad G_j=N_j/D_j.
+\]
+For clarity, the complete list of upper comparisons needed for the
+geometric estimates is given below. All are checked by substituting
+$N_j/D_j$ and multiplying through by the positive denominators.
+\begin{align*}
+ 10045G_{93}&<10\cdot2^{73},&
+ 9912G_{93}&<10 C_1,\\
+ 84(G_{90}+3)&<C_2,& 127G_{89}+87&<C_2,\\
+ 119303G_{90}+363000&<1000C_2,&
+ 76(G_{88}+5)&<C_3,\\
+ 76(G_{79}+14)&<C_4.&&
+\end{align*}
+For the two height thresholds put $U=2^{76}-1$ and $V=2^{84}-1$;
+the corresponding exact tests are
+\[
+ 1000X(3V+93U)<106UV,\qquad 100\cdot93X<291U .
+\]
+Finally the record trajectory can be checked by starting at $(x,y)=(X,X)$
+and repeating $(x,y)\gets(T(x),\max\{y,T(x)\})$ exactly 1,027 times.
+The result is $(1,Y)$ and $Y+1<2^{139}$.
+
+\section{Formalization and reproducibility}\label{impl}
+The accompanying proof project pins Lean~4.29.0 and Mathlib revision
+\begin{center}
+\code{8a178386ffc0f5fef0b77738bb5449d50efeea95}.
+\end{center}
+The main theorem in \code{Terras93/Main.lean} has the following type
+within namespace \code{Terras93}:
+\begin{verbatim}
+theorem terras93 (seedRange : PublishedSeedRange)
+    (record : PublishedRecordBound)
+    (rhin : PublishedRhin) : Target93
+\end{verbatim}
+Here \code{Target93} asserts strict descent at a first crossing with
+at most 93 odd runs for every $n\ge2$. The three arguments are
+\hyp{S}, \hyp{P}, and \hyp{R}, respectively. They are explicit
+parameters, not conclusions of the Lean development.
+The equality of stopping times then follows from the prefix argument.
+
+\subsection{Proof boundaries}
+\code{Definitions.lean} fixes the input convention and affine
+formula. The block decomposition, reciprocal estimate and reduction to
+$n>X$ are in \code{BlocksCore.lean}, \code{LogBudget.lean} and
+\code{FailureSetup.lean}. The record seed's own trajectory has a
+separate kernel-checkable witness in \code{RecordKernel.lean}.
+It does not establish \hyp{P} for other seeds.
+
+The local congruences and the exhaustive search guards are treated in
+\code{Local.lean} and \code{SearchCoverage.lean}.
+The two-run test is checked by kernel reduction. In the weighted
+three-run test, the proof that all relevant indices are covered and
+the proof that each accepted witness gives the required length bounds
+are symbolic. The finite table itself is evaluated by Lean's
+\code{native\_decide} in \code{WeightedTheorem.lean}. The audit of
+\code{Terras93.terras93} reports
+\begin{verbatim}
+propext
+Classical.choice
+Quot.sound
+Terras93.weightedTableEval._native.native_decide.ax_1_1
+\end{verbatim}
+The fourth dependency requires trusting the compiled computation
+\cite{Lean}; this is not a kernel-reduction-only result.
+The logarithmic enclosures and their rational comparisons are checked
+separately. The JavaScript outputs are not inserted as axioms.
+
+\subsection{Reproduction procedure}
+With the pinned Lean toolchain and Node.js available, run from the
+project root:
+\begin{small}
+\begin{verbatim}
+lake exe cache get Mathlib.Analysis.SpecialFunctions.Log.Deriv \
+  Mathlib.Analysis.SpecialFunctions.Pow.Real Mathlib.Tactic
+lake build
+lake env lean Audit.lean
+node paper/verify-terras-93.js
+\end{verbatim}
+\end{small}
+The third command prints the dependencies; the list should be
+compared with that above. The last command independently checks the
+finite arithmetic using integer residues, valuations and fixed-point
+log bounds. It should report 3,827 pair tests, 1,728,052 triple tests,
+13 hits, maxima 85 and 2, and the stated peak and trajectory length.
+One way to compute the inverses in Algorithm~1 is to start with $v=1$
+for an odd denominator $r$ and iterate $v\gets v(2-rv)\bmod 2^m$
+until the precision reaches $m$ bits. The identity
+$1-rv(2-rv)=(1-rv)^2$ at least doubles the number of correct bits at each step.
+Thus the local calculation can also be reproduced independently of
+the two implementations.
+
+\subsection*{Artifact availability}
+The Lean sources, arithmetic verifier and dependency manifest accompany
+this private draft. No public archive or permanent identifier is claimed.
+% Replace the preceding lines with the approved, versioned artifact citation before release.
+
+\subsection*{Use of generative AI}
+OpenAI language models were used extensively to explore the proof,
+derive and test candidate bounds, write the Lean formalization and
+arithmetic checker, check intermediate arguments, and draft this
+manuscript. These checks were part of the development process.
+No independent human review or journal peer review of this draft is
+claimed.
+
+\begin{thebibliography}{9}
+\bibitem{Barina}
+D. Ba\v rina, \emph{Improved verification limit for the convergence
+of the Collatz conjecture}, J. Supercomput. (2025),
+\href{https://doi.org/10.1007/s11227-025-07337-0}{doi:10.1007/s11227-025-07337-0}.
+
+\bibitem{DJ}
+E. De Jes\'us, \emph{Realizer bounds and repetition constraints at the
+first coefficient crossing in the $3x+1$ problem},
+preprint, version 4, 25 November 2026,
+\href{https://hexagonmath.org/2611.00459v4}{Hexagon Math 2611.00459v4}.
+
+\bibitem{Lean}
+Lean Language Reference, \href{https://lean-lang.org/doc/reference/latest/ValidatingProofs/}{\emph{Validating proofs}}, Lean project documentation.
+
+\bibitem{RT}
+O. Rozier and C. Terracol, \emph{Paradoxical behavior in Collatz sequences},
+Discrete Math. \textbf{349} (2026), 115167,
+\href{https://arxiv.org/abs/2502.00948v5}{arXiv:2502.00948v5}.
+Numbering in the text refers to this preprint version.
+
+\bibitem{Terras}
+R. Terras, \emph{A stopping time problem on the positive integers},
+Acta Arith. \textbf{30} (1976), 241--252.
+\end{thebibliography}
+\end{document}
+
